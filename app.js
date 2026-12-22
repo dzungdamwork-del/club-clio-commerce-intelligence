@@ -45,7 +45,7 @@ function sortToken(c){
   }
   let arrow=raw[0]==='▼'?-1:raw[0]==='▲'?1:0;
   if(arrow)raw=raw.slice(1).trim();
-  const match=raw.match(/^([+-]?(?:\d{1,3}(?:\.\d{3})+|\d+)(?:,\d+)?)\s*(tỷ|triệu|tr|k|₫|đ|đ\.%|%|x)?$/i);
+  const match=raw.match(/^([+-]?(?:\d{1,3}(?:\.\d{3})+|\d+)(?:,\d+)?)\s*(tỷ|triệu|tr|k|₫|đ|đ\.%|điểm\s*%|%|x)?$/i);
   if(match){
     let n=Number(match[1].replace(/\./g,'').replace(',','.'));
     const units={'tỷ':1e9,'triệu':1e6,tr:1e6,k:1e3};
