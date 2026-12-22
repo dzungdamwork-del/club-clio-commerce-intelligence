@@ -1,6 +1,12 @@
 'use strict';
 let D=window.DATA, state={mode:'month',period:'m12',tab:'overview',compare:'prev',query:'',productMetric:'nmv',creatorType:'all',creatorBookingMonth:'all',liveType:'all',trafficMetric:'clicks',showAll:false};
-const $=id=>document.getElementById(id), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])), is=n=>typeof n==='number'&&Number.isFinite(n), div=(a,b)=>is(a)&&is(b)&&b!==0?a/b:null, sum=(a)=>a.length&&a.every(is)?a.reduce((x,y)=>x+y,0):null, sumAny=a=>a.some(is)?a.filter(is).reduce((x,y)=>x+y,0):null, pct=(n,d=1)=>is(n)?(100*n).toLocaleString('vi-VN',{minimumFractionDigits:d,maximumFractionDigits:d})+'%':'—', num=(n,d=0)=>is(n)?n.toLocaleString('vi-VN',{maximumFractionDigits:d}):'—', money=n=>is(n)?num(n)+'₫':'—', compact=n=>!is(n)?'—':Math.abs(n)>=1e9?(n/1e9).toLocaleString('vi-VN',{maximumFractionDigits:2})+' tỷ':Math.abs(n)>=1e6?(n/1e6).toLocaleString('vi-VN',{maximumFractionDigits:1})+' tr':Math.abs(n)>=1e3?(n/1e3).toLocaleString('vi-VN',{maximumFractionDigits:1})+' k':num(n), diff=(a,b)=>is(a)&&is(b)&&b!==0?a/b-1:null, gap=(a,b)=>is(a)&&is(b)?a-b:null, sign=(v,formatter=compact)=>!is(v)?'—':(v>0?'+':'')+formatter(v), pp=(a,b)=>is(a)&&is(b)?sign((a-b)*100,x=>num(x,2))+' đ.%':'—', tag=(v,reverse=false,fmt=pct)=>!is(v)?'<span class="tag neutral">Chưa có đối chiếu</span>':'<span class="tag '+((reverse?-v:v)>=0?'good':'bad')+'">'+(v>=0?'▲ ':'▼ ')+fmt(Math.abs(v))+'</span>', cls=(x,rev=false)=>!is(x)?'':(rev?-x:x)>=0?'pos':'neg', safe=max=>Math.max(max||0,1);
+const $=id=>document.getElementById(id), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])), is=n=>typeof n==='number'&&Number.isFinite(n), div=(a,b)=>is(a)&&is(b)&&b!==0?a/b:null, sum=(a)=>a.length&&a.every(is)?a.reduce((x,y)=>x+y,0):null, sumAny=a=>a.some(is)?a.filter(is).reduce((x,y)=>x+y,0):null, pct=(n,d=1)=>is(n)?(100*n).toLocaleString('vi-VN',{minimumFractionDigits:d,maximumFractionDigits:d})+'%':'—', num=(n,d=0)=>is(n)?n.toLocaleString('vi-VN',{maximumFractionDigits:d}):'—', money=n=>is(n)?num(n)+'₫':'—', compact=n=>!is(n)?'—':Math.abs(n)>=1e9?(n/1e9).toLocaleString('vi-VN',{maximumFractionDigits:2})+' tỷ':Math.abs(n)>=1e6?(n/1e6).toLocaleString('vi-VN',{maximumFractionDigits:1})+' tr':Math.abs(n)>=1e3?(n/1e3).toLocaleString('vi-VN',{maximumFractionDigits:1})+' k':num(n), diff=(a,b)=>is(a)&&is(b)&&b!==0?a/b-1:null, gap=(a,b)=>is(a)&&is(b)?a-b:null, sign=(v,formatter=compact)=>!is(v)?'—':(v>0?'+':'')+formatter(v), pp=(a,b)=>is(a)&&is(b)?sign((a-b)*100,x=>num(x,2))+' đ.%':'—', tag=(v,reverse=false,fmt=pct)=>!is(v)?'<span class="tag neutral">Chưa có đối chiếu</span>':'<span class="tag '+(strongRel(v)?((reverse?-v:v)>=0?'good':'bad'):'quiet')+'">'+(v>=0?'▲ ':'▼ ')+fmt(Math.abs(v))+'</span>', cls=(x,rev=false)=>!is(x)?'':(rev?-x:x)>=0?'pos':'neg', safe=max=>Math.max(max||0,1);
+// Restrict semantic color to material movement; normal figures retain their original numeric precision.
+const strongRel=v=>is(v)&&Math.abs(v)>=.2-1e-10, strongMoney=v=>is(v)&&Math.abs(v)>=50e6,
+      strongRate=v=>is(v)&&Math.abs(v)>=.003-1e-10,
+      material=(a,b,kind='money')=>kind==='rate'?strongRate(gap(a,b)):strongRel(diff(a,b))||(kind==='money'&&strongMoney(gap(a,b))),
+      materialCls=(a,b,kind='money')=>material(a,b,kind)?cls(gap(a,b)):'',
+      materialImpact=(v,base)=>strongMoney(v)||strongRel(div(v,base));
 const NAV=[['overview','▦','Tổng quan','Tổng quan gian hàng','Từ kết quả kinh doanh đến nguyên nhân tăng trưởng'],['detail','≣','Report chi tiết','Báo cáo hoạt động chi tiết','Actual, Plan, Gap và hiệu quả triển khai theo kỳ'],['traffic','↗','Biến động traffic','Phân tích biến động traffic','Từ hiển thị sản phẩm đến đơn hàng theo từng nguồn'],['products','◈','Cơ cấu sản phẩm','Phân tích cơ cấu sản phẩm','Xác định sản phẩm chủ lực, thay đổi thứ hạng và vùng tiềm năng'],['live','◉','Livestream channel','Livestream channel','Phễu chuyển đổi, hiệu suất phiên live và host'],['mega','✦','Megalive D-day','Mega Live Channel · D-day','Hiệu quả chiến dịch, phễu, khung giờ, promotion và next action'],['affiliate','▸','Video affiliate','Video affiliate','Hiệu quả creator, booking, vòng đời nội dung và tăng trưởng'],['sources','◉','Nguồn & dữ liệu','Nguồn dữ liệu','Phạm vi dữ liệu, nguyên tắc tính toán và cập nhật']];
 const CHANNELS=[['affiliateVideo','Video Affiliate','#7665d9','Scale creator theo GMV/video và CTO; ưu tiên nội dung đã có chuyển đổi.'],['channelVideo','Video kênh','#b49cef','Refresh hook, cover & giỏ; test nội dung cut-live và demo sản phẩm.'],['affiliateLive','Live Affiliate','#46afa1','Chốt lịch KOC/MCN, deal riêng và tồn; đo hiệu quả đơn sau hủy.'],['channelLive','Live kênh','#b37cc5','Ưu tiên khung giờ hiệu suất cao; tối ưu promotion, host, banner và phễu live.'],['card','Thẻ sản phẩm','#f0a878','Tối ưu ảnh bìa, giá, biến thể, voucher, review và combo.']];
 const KEYMETA={gmv:['GMV sàn','money'],seller:['GMV nhà bán','money'],nmv:['NMV nhà bán','money'],orders:['Đơn hàng','number'],effective:['Đơn hiệu quả','number'],visits:['Traffic gian hàng','number'],cr:['CR','rate'],aov:['AOV · đơn thành công','money'],cancel:['Tỷ lệ hủy','rate'],cost:['Chi phí Marketing','money'],cir:['CIR','rate'],op:['Chi phí vận hành','money'],platform:['Chi phí sàn','money'],totalcost:['Tổng chi phí','money'],ctotal:['Tổng CP/NMV','rate'],adsCost:['Ads · chi phí','money'],adsGmv:['GMV Ads attribution','money'],roas:['ROAS Ads','ratio'],adsNet:['Ads · chi phí net','money'],pgm:['GMV PGM','money'],lgm:['GMV LGM','money']};
@@ -84,8 +90,22 @@ function tableHeader(entry){
     return '<th scope="col" aria-sort="'+(direction==='asc'?'ascending':direction==='desc'?'descending':'none')+'"><button type="button" class="sort-head '+(active?'sort-active':'')+'" data-sort-col="'+i+'" title="'+esc(hint)+'" aria-label="'+esc(h+': '+hint)+'"><span>'+esc(h)+'</span><span class="sort-caret '+(direction||'')+'" aria-hidden="true"></span></button></th>';
   }).join('')+'</tr></thead>';
 }
-function tableBody(rows){
-  return '<tbody>'+rows.map(r=>'<tr class="'+(r.class||'')+'">'+(r.cells||r).map(c=>typeof c==='object'&&c!==null?'<td class="'+(c.cls||'')+'">'+(c.html??esc(c.text))+'</td>':'<td>'+esc(c)+'</td>').join('')+'</tr>').join('')+'</tbody>';
+function tableMaterialClass(c,header){
+  const cl=c.cls||'';
+  if(!/^(pos|neg)$/.test(cl))return cl;
+  const raw=String(cellText(c)).trim(),t=sortToken(c);
+  if(t.type!=='number')return '';
+  if(/đ\.%|điểm %/i.test(raw))return Math.abs(t.value)>=.3-1e-8?cl:'';
+  if(/%/.test(raw)){
+    // Achievement is compared to 100%, while relative movement is compared to zero.
+    const achievement=/plan|thực hiện|hoàn thành|% đạt|% th\b/i.test(header)&&!/gap|Δ|chênh|tăng|giảm/i.test(header);
+    return Math.abs(t.value-(achievement?100:0))>=20-1e-8?cl:'';
+  }
+  if(/(?:₫|đ|tỷ|triệu|tr|k)\s*$/i.test(raw))return strongMoney(t.value)?cl:'';
+  return '';
+}
+function tableBody(rows,entry){
+  return '<tbody>'+rows.map(r=>'<tr class="'+(r.class||'')+'">'+(r.cells||r).map((c,i)=>typeof c==='object'&&c!==null?'<td class="'+(tableMaterialClass(c,entry?.headers[i]||''))+'">'+(c.html??esc(c.text))+'</td>':'<td>'+esc(c)+'</td>').join('')+'</tr>').join('')+'</tbody>';
 }
 function updateTableExport(entry,rows){exportRows={headers:entry.headers,rows:rows.map(r=>r.cells??r).map(r=>r.map(cellText))}}
 function table(headers,rows,opt={}){
@@ -93,7 +113,7 @@ function table(headers,rows,opt={}){
   const entry={key,headers:labels,rows,limit:opt.limit,types:labels.map((h,i)=>columnType(h,rows,i))};
   tableRegistry.set(key,entry);const displayed=sortedTableRows(entry);
   if(!exportTableKey&&displayed.length){exportTableKey=key;updateTableExport(entry,displayed)}
-  return '<div class="table-wrap"><table data-sort-table="'+esc(key)+'" aria-label="Bảng dữ liệu có thể sắp xếp">'+tableHeader(entry)+tableBody(displayed)+'</table></div>';
+  return '<div class="table-wrap"><table data-sort-table="'+esc(key)+'" aria-label="Bảng dữ liệu có thể sắp xếp">'+tableHeader(entry)+tableBody(displayed,entry)+'</table></div>';
 }
 function toggleTableSort(button){
   const element=button.closest('table[data-sort-table]'),entry=tableRegistry.get(element?.dataset.sortTable);
@@ -104,7 +124,7 @@ function toggleTableSort(button){
   else if(order.dir===first)tableSortState.set(entry.key,{col,dir:first==='asc'?'desc':'asc'});
   else tableSortState.delete(entry.key);
   const rows=sortedTableRows(entry);
-  element.innerHTML=tableHeader(entry)+tableBody(rows);
+  element.innerHTML=tableHeader(entry)+tableBody(rows,entry);
   if(exportTableKey===entry.key)updateTableExport(entry,rows);
   element.querySelector('[data-sort-col="'+col+'"]')?.focus({preventScroll:true});
 }
@@ -112,7 +132,7 @@ function cell(text,cl=''){return{text,cls:cl}}function html(html,text='',cl=''){
 const section=(title,sub,body,right='')=>'<section class="section"><div class="sectionhead"><div><h2>'+esc(title)+'</h2>'+(sub?'<p>'+esc(sub)+'</p>':'')+'</div>'+right+'</div>'+body+'</section>';
 const card=(title,sub,content,right='')=>'<div class="card"><div class="cardhead"><div><h2>'+esc(title)+'</h2>'+(sub?'<p>'+esc(sub)+'</p>':'')+'</div>'+right+'</div>'+content+'</div>';
 const tableCard=(title,sub,content,right='',foot='')=>'<div class="card table-card"><div class="cardhead"><div><h2>'+esc(title)+'</h2>'+(sub?'<p>'+esc(sub)+'</p>':'')+'</div>'+right+'</div>'+content+(foot?'<div class="tablefoot">'+esc(foot)+'</div>':'')+'</div>';
-function kpi(label,value,dv,foot='',ach=null,reverse=false){return '<div class="card kpi"><label>'+esc(label)+'</label><div class="number">'+esc(value)+'</div><div class="delta">'+tag(dv,reverse)+'</div><div class="foot">'+esc(foot)+'</div>'+(is(ach)?'<div class="progress"><i class="'+((reverse?ach<=1:ach>=1)?'good':'bad')+'" style="width:'+Math.max(0,Math.min(100,100*ach))+'%"></i></div>':'')+'</div>'}
+function kpi(label,value,dv,foot='',ach=null,reverse=false){return '<div class="card kpi"><label>'+esc(label)+'</label><div class="number">'+esc(value)+'</div><div class="delta">'+tag(dv,reverse)+'</div><div class="foot">'+esc(foot)+'</div>'+(is(ach)?'<div class="progress"><i class="'+(strongRel(ach-1)?((reverse?ach<=1:ach>=1)?'good':'bad'):'')+'" style="width:'+Math.max(0,Math.min(100,100*ach))+'%"></i></div>':'')+'</div>'}
 function barChart(items,label='nmv',plan=true,action=true){let max=safe(Math.max(...items.flatMap(x=>[x.actual?.[label]||0,plan?x.plan?.[label]||0:0])));return '<div class="mini-legend"><span class="legend"><i></i>Actual</span>'+(plan?'<span class="legend"><i class="plan"></i>Plan</span>':'')+'</div><div class="bar-chart">'+items.map(x=>'<div class="bar-group '+(x.id===state.period?'selected':'')+'" '+(action?'data-period="'+esc(x.id)+'"':'')+' title="'+esc(x.label+' · Actual '+compact(x.actual?.[label])+(plan?' | Plan '+compact(x.plan?.[label]):''))+'"><div class="bars">'+(plan&&is(x.plan?.[label])?'<i class="plan" style="height:'+Math.max(0,x.plan[label]/max*100)+'%"></i>':'')+(is(x.actual?.[label])?'<i style="height:'+Math.max(0,x.actual[label]/max*100)+'%"></i>':'')+'</div><span class="bar-label">'+esc(x.short||x.label.replace('Tháng ','T').replace('/2026','').split(' ')[0])+'</span></div>').join('')+'</div><p class="axis-note">Đơn vị: '+(label==='visits'?'lượt':'VND')+' · Cột cao nhất '+compact(max)+(action?' · Bấm cột để mở kỳ':'')+'</p>'}
 function listBars(items,format=compact){let m=safe(Math.max(...items.map(x=>x.value||0)));return '<div class="listbars">'+items.map((x,i)=>'<div class="listbar"><div class="rowtitle"><span>'+esc(x.name)+'</span><strong>'+esc(format(x.value))+'</strong></div><div class="progress"><i style="width:'+Math.max(0,(x.value||0)/m*100)+'%;background:'+(x.color||CHANNELS[i%5][2])+'"></i></div></div>').join('')+'</div>'}
 function insightBoxes(items){return '<div class="insight-grid">'+items.map(([type,title,copy])=>'<div class="insight '+type+'"><b>'+esc(title)+'</b><p>'+esc(copy)+'</p></div>').join('')+'</div>'}
@@ -189,7 +209,7 @@ function channelTable(p,b){
 // Show the key number separately from the supporting value and comparison base.
 function lensReadout(amount,base,type,small=false){
   const plan=type==='plan',g=gap(amount,base),ratio=plan?div(amount,base):diff(amount,base);
-  const tone=!is(g)||g===0?'lens-neutral':g>0?'lens-positive':'lens-negative';
+  const tone=material(amount,base)?(g>0?'lens-positive':'lens-negative'):'lens-neutral';
   const main=is(ratio)?(plan?pct(ratio):sign(ratio,pct)):(is(g)&&base===0&&!plan&&g>0?'Từ nền 0':'—');
   const label=plan?'Thực hiện Plan':is(g)?g>0?'Tăng trưởng':g<0?'Suy giảm':'Đi ngang':'Tăng trưởng';
   const gLabel=plan?(g>0?'Vượt Plan':g<0?'Hụt Plan':'Đúng Plan'):(g>0?'Tăng giá trị':g<0?'Giảm giá trị':'Không đổi');
@@ -210,30 +230,67 @@ function overviewFactors(p,benchmark){
 function overviewBenchmark(p){return {label:'Plan kỳ báo cáo',days:p.days,actual:elapsedPlan(p),planCompare:true}}
 function ovMove(a,b,formatter=pct){const x=diff(a,b);return is(x)?(x>0?'tăng ':x<0?'giảm ':'không đổi ')+formatter(Math.abs(x)):'chưa có mốc'}
 function ovPoints(a,b){return is(a)&&is(b)?sign((a-b)*100,x=>num(x,2))+' điểm %':'—'}
+function overviewTrafficEvidence(p,h){
+  const t=overviewTraffic(p,h),pair=ovTrafficPair(t,'Tổng shop');
+  if(!pair)return null;
+  const names=['Video Affiliate','Thẻ SP người bán','Live Affiliate','Thẻ SP KOC','Live kênh','Video kênh'];
+  const rows=names.map(name=>({name,...ovTrafficPair(t,name)})).filter(r=>r.a&&r.b).map(r=>({...r,clickGap:gap(r.a.clicks,r.b.clicks),impGap:gap(r.a.impressions,r.b.impressions)}));
+  const clickGap=gap(pair.a.clicks,pair.b.clicks),impGap=gap(pair.a.impressions,pair.b.impressions);
+  const direction=clickGap>=0?1:-1;
+  const ranked=rows.filter(r=>is(r.clickGap)&&direction*r.clickGap>0).sort((x,y)=>direction*(y.clickGap-x.clickGap));
+  const leading=ranked.slice(0,2),offset=rows.filter(r=>is(r.clickGap)&&direction*r.clickGap<0).sort((x,y)=>direction*(x.clickGap-y.clickGap))[0];
+  const impress=rows.filter(r=>is(r.impGap)&&Math.sign(impGap)*r.impGap>0).sort((x,y)=>Math.sign(impGap)*(y.impGap-x.impGap))[0];
+  return {t,pair,rows,clickGap,impGap,leading,offset,impress};
+}
+function ovProductGrowth(p,h){
+  if(!h||p.month<11||h.month<11||p.members||h.members)return [];
+  const actualDays=new Set(D.productDaily.filter(r=>inRange(r.date,p)).map(r=>r.date)).size;
+  const priorDays=new Set(D.productDaily.filter(r=>inRange(r.date,h)).map(r=>r.date)).size;
+  if(actualDays!==p.days||priorDays!==h.days)return [];
+  const a=productData(p,'nmv',true),b=productData(h,'nmv',true),scale=p.days/h.days;
+  return a.map(r=>{const prior=b.find(x=>x.name===r.name);return {...r,prior:prior?prior.value*scale:null,d:prior?gap(r.value,prior.value*scale):null}}).filter(r=>is(r.d)).sort((x,y)=>y.d-x.d);
+}
+function ovTrafficSourceCopy(e){
+  if(!e||!is(e.clickGap)||!e.leading.length)return '';
+  const {pair,leading,clickGap,impress,impGap}=e;
+  const scope=clickGap>0?'Tăng click':'Giảm click';
+  const contributions=leading.map(r=>r.name+' '+sign(r.clickGap,num)+' click ('+sign(diff(r.a.clicks,r.b.clicks),pct)+')').join('; ');
+  const sumGap=leading.reduce((n,r)=>n+r.clickGap,0);
+  return scope+' toàn shop '+sign(clickGap,num)+' ('+sign(diff(pair.a.clicks,pair.b.clicks),pct)+'). '+contributions+
+    (leading.length===2&&clickGap!==0?' — tương đương '+pct(div(sumGap,clickGap))+' mức '+(clickGap>0?'tăng':'giảm')+' click ròng toàn shop.':'.')+
+    (impress?' '+impress.name+' cũng '+(impGap>0?'tăng':'giảm')+' hiển thị nhiều nhất ('+sign(impress.impGap,num)+').':'');
+}
+function ovProductEvidenceCopy(p,h){
+  const top=ovProductGrowth(p,h).filter(r=>r.d>0).slice(0,2);
+  return top.length?'Sản phẩm tăng NMV nhiều nhất: '+top.map(r=>r.name+' '+sign(r.d,compact)+' ('+sign(diff(r.value,r.prior),pct)+')').join('; ')+'. Chưa có click/hiển thị theo từng sản phẩm cùng kỳ để khẳng định sản phẩm kéo traffic.':'Chưa có đủ dữ liệu click/hiển thị theo sản phẩm cùng kỳ để xác định sản phẩm kéo traffic.';
+}
 function overviewBrief(p,f){
   const h=f.h,a=p.actual,pl=elapsedPlan(p),hist=overviewFactors(p,h),plan=overviewFactors(p,overviewBenchmark(p));
-  const tone=v=>is(v)&&v<0?'ov-loss':is(v)&&v>0?'ov-gain':'ov-neutral';
-  const mark=(value,v)=>'<strong class="'+tone(v)+'">'+esc(value)+'</strong>';
+  const mark=(value,v,show=false)=>show?'<strong class="'+(v<0?'ov-loss':'ov-gain')+'">'+esc(value)+'</strong>':esc(value);
+  const evidence=overviewTrafficEvidence(p,h);
   const one=(d,label)=>{if(!d)return '<div><b>'+esc(label)+'</b><p>Chưa đủ dữ liệu Traffic, CR, AOV và đơn hiệu quả để giải thích biến động NMV.</p></div>';
     const ranked=d.effects.filter(x=>x.key).slice().sort((x,y)=>y.impact-x.impact),up=ranked.find(x=>x.impact>0),down=ranked.slice().reverse().find(x=>x.impact<0);
     const traffic=d.effects[0],cr=d.effects[1],aov=d.effects[2],e=d.effects[3],downTotal=d.effects.filter(x=>x.impact<0).reduce((s,x)=>s+x.impact,0);
     const fmtFactor=(x)=>x.key==='visits'?num:x.key==='aov'?compact:v=>pct(v,2);
     let title='NMV '+(d.total>0?(label.includes('Plan')?'vượt Plan ':'tăng ')+compact(d.total):d.total===0?'đạt đúng mốc':(label.includes('Plan')?'hụt Plan ':'giảm ')+compact(-d.total));
-    return '<div><span class="lens-kicker">'+esc(label)+'</span><b class="ov-brief-title '+tone(d.total)+'">'+esc(title)+'</b><p>'+
-      (up?mark(up.label+' '+sign(up.impact,compact),up.impact)+' là động lực lớn nhất. ':'')+
-      (down?mark(down.label+' '+sign(down.impact,compact)+' là lực cản lớn nhất.',down.impact)+' ':'')+
+    return '<div><span class="lens-kicker">'+esc(label)+'</span><b class="ov-brief-title">'+esc(title)+'</b><p>'+
+      (up?mark(up.label+' '+sign(up.impact,compact),up.impact,materialImpact(up.impact,d.base))+' là động lực lớn nhất. ':'')+
+      (down?mark(down.label+' '+sign(down.impact,compact)+' là lực cản lớn nhất.',down.impact,materialImpact(down.impact,d.base))+' ':'')+
       mark('Traffic '+ovMove(traffic.actual,traffic.base),gap(traffic.actual,traffic.base))+'; '+mark('CR '+pct(cr.base,2)+' → '+pct(cr.actual,2),gap(cr.actual,cr.base))+'; '+mark('AOV '+compact(aov.base)+' → '+compact(aov.actual),gap(aov.actual,aov.base))+'.</p><p>'+
       mark('Tỷ lệ đơn hiệu quả '+pct(e.base,2)+' → '+pct(e.actual,2)+' ('+sign(e.impact,compact)+')',e.impact)+'. '+
       (downTotal<0?mark('Tổng lực cản ước tính '+compact(Math.abs(downTotal)),downTotal)+'. ':'')+
-      (d.total>=0&&down?'Kết quả tốt nhưng '+mark('chất lượng chuyển đổi cần cải thiện',-1)+'.':d.total<0?mark('Ưu tiên đòn bẩy gây hụt lớn nhất.',-1):'')+'</p></div>'};
+      (d.total>=0&&down?'Kết quả tốt nhưng '+mark('chất lượng chuyển đổi cần cải thiện',-1)+'.':d.total<0?mark('Ưu tiên đòn bẩy gây hụt lớn nhất.',-1):'')+'</p>'+
+      (label.includes('Plan')?'<p class="ov-evidence"><b>Nguồn / sản phẩm:</b> Chưa có Plan traffic theo nguồn và sản phẩm; không quy gap Traffic Plan cho từng nguồn từ mức tăng cùng kỳ.</p>':
+        (evidence?'<p class="ov-evidence"><b>Nguồn kéo traffic:</b> '+esc(ovTrafficSourceCopy(evidence))+'</p>':'<p class="ov-evidence">Chưa đủ dữ liệu traffic theo nguồn cho hai kỳ.</p>')+
+        '<p class="ov-evidence"><b>Sản phẩm:</b> '+esc(ovProductEvidenceCopy(p,h))+'</p>')+'</div>'};
 
   const changes=f.rows.filter(c=>is(gap(c.amount,c.previous))),gSum=sum(changes.map(c=>gap(c.amount,c.previous))),both=changes.length===f.rows.length;
   const plans=f.rows.filter(c=>is(c.g)),surplus=plans.filter(c=>c.g>0).reduce((s,x)=>s+x.g,0),shortfall=plans.filter(c=>c.g<0).reduce((s,x)=>s-x.g,0);
   const top=changes.slice().sort((x,y)=>gap(y.amount,y.previous)-gap(x.amount,x.previous)).filter(c=>gap(c.amount,c.previous)>0).slice(0,2);
   const topChange=top.reduce((s,c)=>s+gap(c.amount,c.previous),0);
-  let channelLine=both?mark(changes.filter(c=>gap(c.amount,c.previous)>0).length+'/'+changes.length+' kênh tăng GMV',gSum)+'. '+(top.length?(top.length===2?'Hai nguồn dẫn đầu: ':'Nguồn dẫn đầu: ')+top.map(c=>mark(c.name+' '+sign(gap(c.amount,c.previous),compact),gap(c.amount,c.previous))).join('; ')+(gSum>0&&top.length>1?' — '+mark(pct(div(topChange,gSum))+' mức tăng ròng của 5 kênh',gSum)+'.':'.'):''):'Chưa đủ GMV kỳ trước của 5 kênh.';
+  let channelLine=both?mark(changes.filter(c=>gap(c.amount,c.previous)>0).length+'/'+changes.length+' kênh tăng GMV',gSum)+'. '+(top.length?(top.length===2?'Hai nguồn dẫn đầu: ':'Nguồn dẫn đầu: ')+top.map((c,i)=>mark(c.name+' '+sign(gap(c.amount,c.previous),compact),gap(c.amount,c.previous),i===0&&material(c.amount,c.previous))).join('; ')+(gSum>0&&top.length>1?' — '+mark(pct(div(topChange,gSum))+' mức tăng ròng của 5 kênh',gSum)+'.':'.'):''):'Chưa đủ GMV kỳ trước của 5 kênh.';
   if(plans.length===f.rows.length)channelLine+=' '+(surplus>0?mark('Các kênh vượt Plan '+compact(surplus),surplus):'Không có kênh vượt Plan')+', '+(shortfall>0?mark('bù phần hụt '+compact(shortfall),-shortfall):'không có hụt Plan')+'; '+mark('chênh ròng '+sign(surplus-shortfall,compact),surplus-shortfall)+'.';
-  return '<div class="ov-brief"><h3>Điều gì thực sự tạo ra kết quả?</h3><div class="ov-brief-grid">'+one(hist,'So kỳ trước / cùng kỳ')+one(plan,'So Plan cùng phạm vi')+'<div><span class="lens-kicker">Cơ cấu tăng trưởng GMV</span><b class="ov-brief-title">'+esc(f.grow?f.grow.name+' dẫn tăng trưởng':'Đóng góp theo nguồn')+'</b><p>'+channelLine+'</p>'+(f.shortfall?'<p>'+mark(f.shortfall.name+' hụt Plan '+compact(-f.shortfall.g),f.shortfall.g)+' '+esc(gap(f.shortfall.amount,f.shortfall.previous)>0?'nhưng vẫn tăng trưởng; cần phục hồi tốc độ đạt mục tiêu, không coi là suy giảm.':'cần kiểm tra nguyên nhân và hành động theo mốc.')+'</p>':'')+'</div></div><div class="lens-note">Tác động NMV là ước tính tuần tự theo Traffic × CR × AOV × tỷ lệ đơn hiệu quả. GMV theo kênh là chênh lệch Actual riêng, không cộng với các tác động NMV.</div></div>';
+  return '<div class="ov-brief"><h3>Điều gì thực sự tạo ra kết quả?</h3><div class="ov-brief-grid">'+one(hist,'So kỳ trước / cùng kỳ')+one(plan,'So Plan cùng phạm vi')+'<div><span class="lens-kicker">Cơ cấu tăng trưởng GMV</span><b class="ov-brief-title">'+esc(f.grow?f.grow.name+' dẫn tăng trưởng':'Đóng góp theo nguồn')+'</b><p>'+channelLine+'</p>'+(f.shortfall?'<p>'+mark(f.shortfall.name+' hụt Plan '+compact(-f.shortfall.g),f.shortfall.g,material(f.shortfall.amount,f.shortfall.plan))+' '+esc(gap(f.shortfall.amount,f.shortfall.previous)>0?'nhưng vẫn tăng trưởng; cần phục hồi tốc độ đạt mục tiêu, không coi là suy giảm.':'cần kiểm tra nguyên nhân và hành động theo mốc.')+'</p>':'')+'</div></div><div class="lens-note">Tác động NMV là ước tính tuần tự theo Traffic × CR × AOV × tỷ lệ đơn hiệu quả. GMV theo kênh là chênh lệch Actual riêng, không cộng với các tác động NMV.</div></div>';
 }
 function overviewTraffic(p,h){
   if(!h)return null;const a=tAgg(p),b=tAgg(h);
@@ -263,13 +320,26 @@ function ovSourceLine(t,name){
   return copy+'.';
 }
 function overviewTrafficBrief(p,h){
-  const t=overviewTraffic(p,h),pair=ovTrafficPair(t,'Tổng shop');if(!pair)return '';
-  const {a,b}=pair;
-  const sources=['Video Affiliate','Live Affiliate','Thẻ SP người bán','Thẻ SP KOC','Video kênh','Live kênh'].map(name=>({name,...ovTrafficPair(t,name)})).filter(r=>r.a&&r.b);
-  const movers=sources.map(r=>({...r,change:gap(r.a.clicks,r.b.clicks)})).filter(r=>is(r.change)).sort((x,y)=>y.change-x.change);
-  const top=movers.find(x=>x.change>0),total=gap(a.clicks,b.clicks);
+  const e=overviewTrafficEvidence(p,h);if(!e)return '';
+  const {t,pair,rows,leading,clickGap}=e,{a,b}=pair;
   if(![a.clicks,b.clicks,a.impressions,b.impressions,a.cto,b.cto].every(is))return '';
-  return '<div class="card ov-traffic-card"><div><h3>Traffic tăng từ đâu và đã chuyển thành đơn chưa?</h3><p class="small">'+esc(t.scope)+'</p></div><div class="ov-traffic-kpi"><div><span>Hiển thị sản phẩm</span><strong>'+esc(sign(diff(a.impressions,b.impressions),pct))+'</strong><small>'+esc(num(b.impressions)+' → '+num(a.impressions))+'</small></div><div><span>Click sản phẩm</span><strong>'+esc(sign(diff(a.clicks,b.clicks),pct))+'</strong><small>'+esc(num(b.clicks)+' → '+num(a.clicks))+'</small></div><div><span>CTO SKU toàn shop</span><strong class="'+cls(gap(a.cto,b.cto))+'">'+esc(ovPoints(a.cto,b.cto))+'</strong><small>'+esc(pct(b.cto,2)+' → '+pct(a.cto,2))+'</small></div></div><p class="ov-traffic-text">'+(top?'Nguồn kéo click lớn nhất là <b>'+esc(top.name+' '+sign(top.change,num)+' click')+'</b>'+(is(total)&&total>0?' (tương đương '+esc(pct(div(top.change,total)))+' mức tăng click toàn shop).':'.')+' ':'')+esc(a.cto<b.cto?'Click tăng nhưng CTO SKU giảm: chất lượng chuyển đổi chưa theo kịp traffic. Ưu tiên cải thiện deal, tồn màu, giỏ và SKU ở nguồn có click cao; không chỉ tăng hiển thị.':'Đối chiếu hiệu quả chuyển đổi với cơ cấu nguồn, duy trì nguồn có CTO tốt.')+'</p><p class="small">Hiển thị/click/CTO SKU của báo cáo Traffic khác lượt truy cập và CR của báo cáo kinh doanh; không quy trực tiếp phần tăng click thành NMV.</p><button class="btn" data-tab="traffic">Xem biến động traffic</button></div>';
+  const sorted=rows.slice().sort((x,y)=>Math.abs(y.clickGap||0)-Math.abs(x.clickGap||0)),top=leading[0];
+  const sourceRows=sorted.map(r=>{
+    const d=diff(r.a.clicks,r.b.clicks),di=diff(r.a.impressions,r.b.impressions);
+    return [r.name,num(r.b.clicks),num(r.a.clicks),cell(sign(r.clickGap,num)),html(tag(d),sign(d,pct)),num(r.impGap),html(tag(di),sign(di,pct)),pct(r.b.cto,2),pct(r.a.cto,2),cell(ovPoints(r.a.cto,r.b.cto),strongRate(gap(r.a.cto,r.b.cto))?cls(gap(r.a.cto,r.b.cto)):'')];
+  });
+  const prod=ovProductGrowth(p,h),topProd=prod.filter(r=>r.d>0).slice(0,3);
+  const deep=D.vaDecemberDeep,non=deep?.groups.find(r=>r.key==='nonbooking');
+  const hasVideo=p.id==='m12'&&deep?.end===rangeFor(p).end&&deep?.days===p.days&&non?.productAge?.length;
+  const productLine=hasVideo?'Trong Top 10 KOC Non-booking của Video Affiliate, nhóm video Son Tint Water Bare / Ink Mood ra GMV '+compact(non.productAge[0][1]+non.productAge[0][2])+'. Đây là bằng chứng về sản phẩm ra số từ video, không phải số click theo sản phẩm.':'';
+  const insight=top&&is(top.a.cto)&&is(top.b.cto)?top.name+' có CTO SKU '+pct(top.b.cto,2)+' → '+pct(top.a.cto,2)+'. '+(top.a.cto<top.b.cto?'CTO giảm, khả năng chốt đơn yếu đi; tối ưu deal, tồn màu, giỏ sản phẩm và video có CTO tốt.':'Duy trì chất lượng chuyển đổi; theo dõi click và CTO khi mở rộng.'):'Đối chiếu hiệu quả chuyển đổi từng nguồn.';
+  return '<div class="card ov-traffic-card"><div><h3>Traffic tăng / giảm từ hoạt động và sản phẩm nào?</h3><p class="small">'+esc(t.scope)+'</p></div><div class="ov-traffic-kpi"><div><span>Hiển thị sản phẩm</span><strong class="'+(strongRel(diff(a.impressions,b.impressions))?cls(gap(a.impressions,b.impressions)):'')+'">'+esc(sign(diff(a.impressions,b.impressions),pct))+'</strong><small>'+esc(num(b.impressions)+' → '+num(a.impressions))+'</small></div><div><span>Click sản phẩm</span><strong class="'+(strongRel(diff(a.clicks,b.clicks))?cls(clickGap):'')+'">'+esc(sign(diff(a.clicks,b.clicks),pct))+'</strong><small>'+esc(num(b.clicks)+' → '+num(a.clicks))+'</small></div><div><span>CTO SKU toàn shop</span><strong class="'+(strongRate(gap(a.cto,b.cto))?cls(gap(a.cto,b.cto)):'')+'">'+esc(ovPoints(a.cto,b.cto))+'</strong><small>'+esc(pct(b.cto,2)+' → '+pct(a.cto,2))+'</small></div></div><p class="ov-traffic-text">'+esc(ovTrafficSourceCopy(e))+' '+esc(insight)+'</p>'+
+  table(['Nguồn hoạt động','Click mốc','Click Actual','Δ Click','% Click','Δ Hiển thị','% Hiển thị','CTO mốc','CTO Actual','Δ CTO'],sourceRows,{key:'overview-traffic-source'})+
+  '<p class="small">Click/hiển thị theo nguồn có thể trùng attribution, không cộng ngang để phân bổ chính xác lượt truy cập gian hàng. Tab cửa hàng là phạm vi chồng lấp nên không xếp vào 6 nguồn ở đây. Không có Plan click theo nguồn.</p>'+
+  '<div class="ov-traffic-products"><h3>Sản phẩm tăng doanh thu cùng phạm vi</h3>'+
+  (topProd.length?'<p>'+esc(topProd.map(r=>r.name+' '+sign(r.d,compact)+' NMV ('+sign(diff(r.value,r.prior),pct)+')').join('; '))+'.</p>':'<p>Chưa đủ raw order cùng kỳ.</p>')+
+  (productLine?'<p>'+esc(productLine)+'</p>':'')+
+  '<p class="small">Chưa có lượt hiển thị/click theo SKU × nguồn cùng ngày. Cần export Product Analytics theo hai kỳ để xác định sản phẩm thực sự kéo traffic và CTO từng SKU.</p></div><button class="btn" data-tab="traffic">Xem biến động traffic</button></div>';
 }
 function ovDetail(p,label,sectionName){
   let ps=p.id==='m12'?D.weekly.filter(x=>x.month===12):p.members?p.members.flatMap(x=>x.id==='m12'?D.weekly.filter(y=>y.month===12):[x]):[p];
@@ -315,15 +385,18 @@ function overviewChannelDiagnosis(c,p,h,t){
     const m=ovLiveFacts(p,h);
     if(m){
       let {a,b,dailyA,dailyB,campA,campB,factor}=m;
-      add('Giờ live '+num(b.hours*factor,1)+' → '+num(a.hours,1)+'h; GMV/giờ '+compact(b.gph)+' → '+compact(a.gph)+' ('+ovMove(a.gph,b.gph)+'). Hiển thị/giờ '+ovMove(a.iph,b.iph)+'; ERR '+pct(b.err,2)+' → '+pct(a.err,2)+', Live CTR '+pct(b.ctr,2)+' → '+pct(a.ctr,2)+', CTO '+pct(b.cto,2)+' → '+pct(a.cto,2)+'.','Report phiên livestream · '+periodText(p)+' vs '+periodText(h)+(factor!==1?' (quy đổi tổng theo ngày)':'')+'; GMV khác Report tổng');
-      if([dailyA.gmv,dailyB.gmv,campA.gmv,campB.gmv].every(is))
-        add('Campaign (ngoài Daily) '+sign(gap(campA.gmv,campB.gmv*factor),compact)+' GMV phiên; Daily '+sign(gap(dailyA.gmv,dailyB.gmv*factor),compact)+'. '+(dailyA.gmv<dailyB.gmv*factor?'Daily giảm do giờ '+ovMove(dailyA.hours,dailyB.hours*factor)+', GMV/giờ '+ovMove(dailyA.gph,dailyB.gph)+'.':'')+'','');
+      const breakdown=(x,y)=>({hours:gap(x.hours,y.hours*factor),gmv:gap(x.gmv,y.gmv*factor),time:is(x.hours)&&is(y.hours)&&is(y.gph)?(x.hours-y.hours*factor)*y.gph:null,eff:is(x.hours)&&is(x.gph)&&is(y.gph)?x.hours*(x.gph-y.gph):null});
+      const all=breakdown(a,b),daily=breakdown(dailyA,dailyB),camp=breakdown(campA,campB);
+      add('So '+historicalLabel(p,h)+': Tổng giờ live '+num(b.hours*factor,1)+' → '+num(a.hours,1)+' giờ ('+sign(all.hours,x=>num(x,1))+' giờ; '+sign(diff(a.hours,b.hours*factor),pct)+'). GMV phiên '+sign(all.gmv,compact)+'; GMV/giờ '+compact(b.gph)+' → '+compact(a.gph)+' ('+sign(diff(a.gph,b.gph),pct)+'). '+(all.hours>=0?'Tổng thời lượng không giảm.':'Tổng thời lượng giảm.')+(is(all.time)&&is(all.eff)?' Phân rã: do giờ '+sign(all.time,compact)+', do GMV/giờ '+sign(all.eff,compact)+'.':''),'Report phiên livestream · '+periodText(p)+' vs '+periodText(h)+(factor!==1?' (quy đổi tổng theo ngày)':'')+'; GMV khác Report tổng');
+      if([daily.hours,daily.gmv,daily.time,daily.eff].every(is))add('Daily: '+num(dailyB.hours*factor,1)+' → '+num(dailyA.hours,1)+' giờ ('+sign(daily.hours,x=>num(x,1))+' giờ; '+sign(diff(dailyA.hours,dailyB.hours*factor),pct)+'); GMV '+sign(daily.gmv,compact)+'. Trong đó tác động từ giờ live '+sign(daily.time,compact)+', từ GMV/giờ '+sign(daily.eff,compact)+'. '+(daily.gmv<0&&daily.time<0&&Math.abs(daily.time)>Math.abs(daily.eff)?'Daily giảm GMV chủ yếu vì giảm giờ live.':''),'');
+      if([camp.hours,camp.gmv,camp.time,camp.eff].every(is))add('Campaign (ngoài Daily): '+num(campB.hours*factor,1)+' → '+num(campA.hours,1)+' giờ ('+sign(camp.hours,x=>num(x,1))+' giờ); GMV '+sign(camp.gmv,compact)+' (do giờ '+sign(camp.time,compact)+', do GMV/giờ '+sign(camp.eff,compact)+'). '+(daily.hours<0&&camp.hours>0?'Giờ live được dịch chuyển từ Daily sang Campaign.':''),'');
+      add('Phễu tổng các phiên: Hiển thị/giờ '+ovMove(a.iph,b.iph)+'; ERR '+pct(b.err,2)+' → '+pct(a.err,2)+', Live CTR '+pct(b.ctr,2)+' → '+pct(a.ctr,2)+', CTO '+pct(b.cto,2)+' → '+pct(a.cto,2)+'.','');
     }
     const hours=ovDetail(p,'Số giờ livestream','Livestream self channel');
     if(need&&is(hours.plan)&&hours.plan>0){const targetGph=div(c.plan,hours.plan),reported=hours.actual,sessionRows=D.lives.filter(r=>inRange(r.date,p)),measured=liveAgg(sessionRows);
       const coverage=new Set(sessionRows.map(r=>r.date)).size===p.days;
       if(coverage&&is(measured.hours)&&is(targetGph)){
-        add('Plan '+num(hours.plan)+' giờ × '+compact(targetGph)+'/giờ; Report phiên đo '+num(measured.hours,1)+' giờ và '+compact(measured.gph)+'/giờ. '+(Math.abs(measured.hours-hours.plan)<=hours.plan*0.05?'Giờ đo gần kế hoạch, tín hiệu thiếu hiệu suất hơn thiếu giờ.':'Cần đối chiếu cả giờ và hiệu suất.')+(is(reported)&&Math.abs(reported-measured.hours)>5?' Report tổng ghi '+num(reported,1)+' giờ, khác Duration phiên; chưa thể quy toàn bộ gap cho giờ hay hiệu suất.':''),'Plan giờ Report tổng / Duration Report phiên · cần chốt cùng phạm vi');
+        add('So Plan kỳ: GMV Report tổng đạt '+pct(div(c.amount,c.plan))+'; hụt '+compact(-g)+'. Plan '+num(hours.plan,1)+' giờ × '+compact(targetGph)+'/giờ. Duration report phiên '+num(measured.hours,1)+' giờ ('+sign(gap(measured.hours,hours.plan),x=>num(x,1))+' giờ so chỉ tiêu); GMV/giờ phiên '+compact(measured.gph)+' ('+sign(diff(measured.gph,targetGph),pct)+' so chỉ tiêu). '+(is(reported)&&Math.abs(reported-measured.hours)>5?'Tuy nhiên, Report tổng ghi '+num(reported,1)+' giờ ('+pct(div(reported,hours.plan))+' Plan), không khớp Duration phiên. Chưa thể kết luận gap Plan do thiếu giờ hay năng suất cho đến khi thống nhất cách tính giờ.':'Giờ và GMV/giờ phiên là tín hiệu để đối chiếu; không quy trực tiếp gap Report tổng nếu khác phạm vi.'),'Plan giờ Report tổng / Duration Report phiên · cần chốt cùng phạm vi');
       }
       const members=p.id==='m12'?D.weekly.filter(x=>x.month===12):[];
       const w=members.filter(x=>is(gap(x.actual.channelLive,x.plan.channelLive))).sort((x,y)=>gap(x.actual.channelLive,x.plan.channelLive)-gap(y.actual.channelLive,y.plan.channelLive))[0];
@@ -332,7 +405,7 @@ function overviewChannelDiagnosis(c,p,h,t){
         target='Nâng GMV/giờ tiến về '+compact(div(w.plan.channelLive,wHours.plan))+'/giờ theo mục tiêu W'+w.week+'; đối soát Duration.';
       }
     }
-    action=need?'Phục hồi baseline Daily, ưu tiên khung campaign có GMV/giờ cao. Tăng hiển thị/giờ bằng cover/banner có giá/quà, đẩy traffic trước khung; host demo, ghim SKU và nhắc voucher để nâng CTO. '+target:'Giữ cơ cấu Daily/campaign hiệu quả; theo dõi GMV/giờ, hiển thị/giờ, ERR, Live CTR, CTO và AOV theo ca.';
+    action=need?'Đối soát số giờ với Plan trước khi kết luận. Khôi phục giờ Daily ở khung có hiệu suất tốt; giữ Campaign có GMV/giờ cao, không tăng tổng giờ đồng loạt. Tăng hiển thị/giờ bằng cover/banner có giá/quà, đẩy traffic trước khung; host demo, ghim SKU và nhắc voucher để nâng CTO. '+target:'Giữ cơ cấu Daily/campaign hiệu quả; theo dõi GMV/giờ, hiển thị/giờ, ERR, Live CTR, CTO và AOV theo ca.';
   }else if(c.k==='affiliateLive'){
     traffic('Live Affiliate');
     const orders=ovDetail(p,'Số đơn hàng','Livestream Affiliate'),aov=div(c.amount,orders.actual),planAov=div(c.plan,orders.plan);
@@ -363,8 +436,8 @@ function overviewChannelFocus(p,f){
 function overviewBridgeCard(p,b,title){
   let d=overviewFactors(p,b);if(!d)return card(title,b?.label||'',noData('Chưa đủ Traffic, CR, AOV hoặc đơn hiệu quả để tính tác động.'));
   let max=safe(Math.max(...d.effects.map(x=>Math.abs(x.impact))));
-  let rows=d.effects.map(x=>'<div class="bridge-row"><b>'+esc(x.label)+'</b><div class="bridge-track"><div class="bridge-left">'+(x.impact<0?'<i style="width:'+100*Math.abs(x.impact)/max+'%"></i>':'')+'</div><div class="bridge-right">'+(x.impact>=0?'<i style="width:'+100*Math.abs(x.impact)/max+'%"></i>':'')+'</div></div><strong class="'+cls(x.impact)+'">'+esc(sign(x.impact,compact))+'</strong></div>').join('');
-  return card(title,b.planCompare?periodText(p):historicalLabel(p,b),'<div class="ov-bridge-total"><span>Chênh NMV</span><strong class="'+cls(d.total)+'">'+esc(sign(d.total,compact))+'</strong><small>'+esc(compact(d.base)+' → '+compact(d.actual))+'</small></div><div class="bridge">'+rows+'</div>');
+  let rows=d.effects.map(x=>'<div class="bridge-row"><b>'+esc(x.label)+'</b><div class="bridge-track"><div class="bridge-left">'+(x.impact<0?'<i class="'+(materialImpact(x.impact,d.base)?'':'quiet')+'" style="width:'+100*Math.abs(x.impact)/max+'%"></i>':'')+'</div><div class="bridge-right">'+(x.impact>=0?'<i class="'+(materialImpact(x.impact,d.base)?'':'quiet')+'" style="width:'+100*Math.abs(x.impact)/max+'%"></i>':'')+'</div></div><strong class="'+(materialImpact(x.impact,d.base)?cls(x.impact):'')+'">'+esc(sign(x.impact,compact))+'</strong></div>').join('');
+  return card(title,b.planCompare?periodText(p):historicalLabel(p,b),'<div class="ov-bridge-total"><span>Chênh NMV</span><strong class="'+(materialImpact(d.total,d.base)?cls(d.total):'')+'">'+esc(sign(d.total,compact))+'</strong><small>'+esc(compact(d.base)+' → '+compact(d.actual))+'</small></div><div class="bridge">'+rows+'</div>');
 }
 function overviewProducts(p,h){
   if(!h||p.month<11||p.members||h.month<11)return '';
@@ -404,7 +477,7 @@ function driverLens(p,k){
   let h=previous(p),v=p.actual[k],prior=compValue(k,p,h),pl=elapsedPlan(p)[k],format=k==='cr'?v=>pct(v,2):k==='visits'?num:money;
   let change=(base)=>!is(v)||!is(base)?'Chưa có dữ liệu':k==='cr'?pp(v,base)+' ('+sign(diff(v,base),pct)+')':sign(gap(v,base),format)+' ('+sign(diff(v,base),pct)+')';
   let action=k==='visits'?'Đối soát nguồn traffic và chất lượng click để tìm nguồn tăng bền vững.':k==='cr'?'Đối soát chuyển đổi theo kênh và SKU; kiểm tra deal, giỏ hàng, tồn và chất lượng traffic.':'Kiểm tra mix SKU, combo và upsell; theo dõi NMV/đơn hiệu quả.';
-  return '<div class="card metric-driver"><div class="rowtitle"><h3>'+esc(KEYMETA[k][0])+'</h3></div><div class="value">'+format(v)+'</div><div class="driver-dual"><div><span>So '+esc(historicalLabel(p,h))+'</span><b class="'+cls(gap(v,prior))+'">'+esc(change(prior))+'</b><small>Mốc: '+format(prior)+'</small></div><div><span>So Plan kỳ</span><b class="'+cls(gap(v,pl))+'">'+esc(change(pl))+'</b><small>Plan: '+format(pl)+'</small></div></div><div class="driver-text">'+esc(action)+'</div></div>';
+  return '<div class="card metric-driver"><div class="rowtitle"><h3>'+esc(KEYMETA[k][0])+'</h3></div><div class="value">'+format(v)+'</div><div class="driver-dual"><div><span>So '+esc(historicalLabel(p,h))+'</span><b class="'+materialCls(v,prior,k==='cr'?'rate':k==='visits'?'number':'money')+'">'+esc(change(prior))+'</b><small>Mốc: '+format(prior)+'</small></div><div><span>So Plan kỳ</span><b class="'+materialCls(v,pl,k==='cr'?'rate':k==='visits'?'number':'money')+'">'+esc(change(pl))+'</b><small>Plan: '+format(pl)+'</small></div></div><div class="driver-text">'+esc(action)+'</div></div>';
 }
 function opsInsights(p,b){
   const f=channelFocus(p),h=f.h,driver=['visits','cr','aov'].map(k=>({k,d:delta(k,p,h),p:gap(p.actual[k],elapsedPlan(p)[k])})),risk=driver.filter(x=>is(x.d)&&x.d<0||is(x.p)&&x.p<0).sort((a,b)=>(a.d??0)-(b.d??0))[0];
@@ -429,7 +502,7 @@ function overviewNext(p){
     ['next','NEXT ACTION · mục tiêu đo lường',(target?target+'. ':'')+(f.shortfall?'Phục hồi '+f.shortfall.name+': '+overviewChannelDiagnosis(f.shortfall,p,h,overviewTraffic(p,h)).action+' ':'')+'Theo dõi NMV/ngày, đơn hiệu quả, tỷ lệ hủy và CIR từng tuần.']
   ]);
 }
-function bridge(p,b){let av=p.actual,bv=b?.actual;if(!bv)return noData('Thiếu kỳ so sánh để phân rã NMV.');let baseVisits=compValue('visits',p,b),baseNmv=compValue('nmv',p,b),e0=div(bv.effective,bv.orders),e1=div(av.effective,av.orders);let vars=[baseVisits,bv.cr,bv.aov,e0,av.visits,av.cr,av.aov,e1];if(!vars.every(is))return noData('Thiếu traffic, CR, AOV hoặc số đơn hiệu quả để phân rã tăng trưởng.');let product=(v,c,a,e)=>v*c*a*e;let start=product(baseVisits,bv.cr,bv.aov,e0),v=product(av.visits,bv.cr,bv.aov,e0),c=product(av.visits,av.cr,bv.aov,e0),a=product(av.visits,av.cr,av.aov,e0),e=product(av.visits,av.cr,av.aov,e1);let effects=[['Traffic',v-start],['Tỷ lệ chuyển đổi',c-v],['AOV',a-c],['Tỷ lệ đơn hiệu quả',e-a]];let residual=gap(gap(av.nmv,baseNmv),e-start);if(is(residual)&&Math.abs(residual)>1000)effects.push(['Chênh định nghĩa nguồn',residual]);let mx=safe(Math.max(...effects.map(x=>Math.abs(x[1]))));return card('Cầu nối tăng trưởng NMV','NMV ước tính = Traffic × CR × tỷ lệ đơn hiệu quả × AOV; thay từng yếu tố lần lượt.', '<div class="bridge">'+effects.map(([name,value])=>'<div class="bridge-row"><b>'+esc(name)+'</b><div class="bridge-track"><div class="bridge-left">'+(value<0?'<i style="width:'+100*Math.abs(value)/mx+'%"></i>':'')+'</div><div class="bridge-right">'+(value>=0?'<i style="width:'+100*Math.abs(value)/mx+'%"></i>':'')+'</div></div><strong class="'+cls(value)+'">'+sign(value,compact)+'</strong></div>').join('')+'</div><div class="divider"></div><p class="small">Mốc NMV so sánh '+compact(baseNmv)+' → Actual '+compact(av.nmv)+' · Tổng chênh '+sign(gap(av.nmv,baseNmv),compact)+'. Phân rã tuần tự, thứ tự Traffic → CR → AOV → hiệu quả đơn; đây là phép quy đổi kế toán, không phải bằng chứng nhân quả.</p>');}
+function bridge(p,b){let av=p.actual,bv=b?.actual;if(!bv)return noData('Thiếu kỳ so sánh để phân rã NMV.');let baseVisits=compValue('visits',p,b),baseNmv=compValue('nmv',p,b),e0=div(bv.effective,bv.orders),e1=div(av.effective,av.orders);let vars=[baseVisits,bv.cr,bv.aov,e0,av.visits,av.cr,av.aov,e1];if(!vars.every(is))return noData('Thiếu traffic, CR, AOV hoặc số đơn hiệu quả để phân rã tăng trưởng.');let product=(v,c,a,e)=>v*c*a*e;let start=product(baseVisits,bv.cr,bv.aov,e0),v=product(av.visits,bv.cr,bv.aov,e0),c=product(av.visits,av.cr,bv.aov,e0),a=product(av.visits,av.cr,av.aov,e0),e=product(av.visits,av.cr,av.aov,e1);let effects=[['Traffic',v-start],['Tỷ lệ chuyển đổi',c-v],['AOV',a-c],['Tỷ lệ đơn hiệu quả',e-a]];let residual=gap(gap(av.nmv,baseNmv),e-start);if(is(residual)&&Math.abs(residual)>1000)effects.push(['Chênh định nghĩa nguồn',residual]);let mx=safe(Math.max(...effects.map(x=>Math.abs(x[1]))));return card('Cầu nối tăng trưởng NMV','NMV ước tính = Traffic × CR × tỷ lệ đơn hiệu quả × AOV; thay từng yếu tố lần lượt.', '<div class="bridge">'+effects.map(([name,value])=>'<div class="bridge-row"><b>'+esc(name)+'</b><div class="bridge-track"><div class="bridge-left">'+(value<0?'<i class="'+(materialImpact(value,baseNmv)?'':'quiet')+'" style="width:'+100*Math.abs(value)/mx+'%"></i>':'')+'</div><div class="bridge-right">'+(value>=0?'<i class="'+(materialImpact(value,baseNmv)?'':'quiet')+'" style="width:'+100*Math.abs(value)/mx+'%"></i>':'')+'</div></div><strong class="'+(materialImpact(value,baseNmv)?cls(value):'')+'">'+sign(value,compact)+'</strong></div>').join('')+'</div><div class="divider"></div><p class="small">Mốc NMV so sánh '+compact(baseNmv)+' → Actual '+compact(av.nmv)+' · Tổng chênh '+sign(gap(av.nmv,baseNmv),compact)+'. Phân rã tuần tự, thứ tự Traffic → CR → AOV → hiệu quả đơn; đây là phép quy đổi kế toán, không phải bằng chứng nhân quả.</p>');}
 function overview(p,b){let a=p.actual,pl=elapsedPlan(p),driver=['visits','cr','aov'],data=channelRows(p,b);let trendItems=state.mode==='week'?D.weekly.filter(x=>x.month===p.month):state.mode==='quarter'?p.members:D.periods;return kpiOverview(p,b)+dualLens(p)+section('Vì sao tăng / giảm?','Ba chỉ số dẫn dắt · song song so với Plan và kỳ trước/cùng kỳ','<div class="grid g3">'+driver.map(k=>driverLens(p,k)).join('')+'</div>'+overviewTrafficBrief(p,previous(p)))+section('Động lực và lực cản NMV','Mỗi góc nhìn có mốc riêng; tác động ước tính theo mô hình Traffic × CR × AOV × tỷ lệ đơn hiệu quả','<div class="grid equal">'+overviewBridgeCard(p,previous(p),'So với kỳ trước / cùng kỳ')+overviewBridgeCard(p,overviewBenchmark(p),'So với Plan kỳ')+'</div><p class="small ov-note">Phân rã tuần tự; không phải quan hệ nhân quả. Tỷ lệ đơn hiệu quả = đơn hiệu quả / đơn hàng, khác tỷ lệ hủy theo giá trị.</p>')+(overviewProducts(p,previous(p))?section('Động lực từ sản phẩm','Đối chiếu nhóm sản phẩm cùng phân loại',overviewProducts(p,previous(p))):'')+section('Xu hướng doanh thu','NMV Actual & Plan · Click vào cột để drill-down','<div class="grid g2">'+card('Tiến độ NMV','Các kỳ có dữ liệu',barChart(trendItems,'nmv',true))+card('Cấu trúc GMV theo kênh','5 nguồn doanh thu không cộng chồng Ads', '<div class="stack">'+data.map(c=>'<i title="'+esc(c.name+' '+pct(c.share))+'" style="width:'+100*(c.share||0)+'%;background:'+c.color+'"></i>').join('')+'</div><div class="stack-legend">'+data.map(c=>'<span class="legend"><i style="background:'+c.color+'"></i>'+esc(c.name)+'</span>').join('')+'</div><div class="divider"></div>'+listBars(data.slice().sort((x,y)=>(y.amount||0)-(x.amount||0)).map(c=>({name:c.name,value:c.amount,color:c.color}))))+'</div>')+section('6 trụ cột hoạt động','Gap so Plan kỳ '+periodText(p)+' · '+historicalLabel(p)+' · Ads attribution không cộng chồng','<div class="card table-card">'+channelTable(p,b)+'<div class="tablefoot">Tỷ trọng chia cho tổng 5 kênh, không dùng GMV Ads để cộng vào GMV sàn.</div></div><div class="grid g3" style="margin-top:13px">'+kpi('Ads · GMV attribution',compact(a.adsGmv),delta('adsGmv',p,b),'Không cộng vào tổng doanh thu')+kpi('Ads · Chi phí',compact(a.adsCost),delta('adsCost',p,b),'Plan '+compact(pl.adsCost),div(a.adsCost,pl.adsCost),true)+kpi('Ads · ROAS',is(a.roas)?num(a.roas,2)+'x':'—',delta('roas',p,b),'GMV Ads/chi phí net')+'</div>'+adsDual(p))+section('Kết luận & hướng hành động','Ưu tiên xử lý lực cản NMV, bảo toàn nguồn tăng và theo dõi KPI Plan',overviewNext(p))}
 function detail(p,b){let a=p.actual,pl=elapsedPlan(p),base=Object.keys(KEYMETA).filter(k=>is(a[k])||is(pl[k])).map(k=>({...KEYMETA[k],key:k,label:KEYMETA[k][0],type:KEYMETA[k][1],actual:a[k],plan:pl[k],previous:compValue(k,p,b)}));let rows=base.map(k=>[k.label,fmt(k.key,k.actual),fmt(k.key,k.plan),cell(pct(div(k.actual,k.plan)),cls(gap(k.actual,k.plan),REVERSE.has(k.key))),cell(RATE.has(k.key)?pp(k.actual,k.plan):sign(gap(k.actual,k.plan),k.type==='number'?num:compact),cls(gap(k.actual,k.plan),REVERSE.has(k.key))),fmt(k.key,k.previous),html(tag(diff(k.actual,k.previous),REVERSE.has(k.key)),pct(diff(k.actual,k.previous)))]);let details=p.detail||[];let query=state.query.toLowerCase();let detailRows=[];let current='';for(let r of details){if(r.section)current=r.section;let label=r.label||'';if(query&&!((label+' '+current).toLowerCase().includes(query)))continue;let format=/tỷ lệ|% |%$|CIR|CTR|CTO|ROAS|GAP \(/i.test(label)?(v=>/ROAS/i.test(label)?num(v,2)+'x':pct(v,2)):/doanh thu|gmv|nmv|chi phí|phí|aov|baseline|giá|cpc/i.test(label)?money:num;detailRows.push([current,label,format(r.actual),format(r.plan),cell(pct(div(r.actual,r.plan)),cls(gap(r.actual,r.plan),/chi phí|tỷ lệ hủy/i.test(label))),cell(format(gap(r.actual,r.plan)),cls(gap(r.actual,r.plan),/chi phí|tỷ lệ hủy/i.test(label)))])}return section('Kết quả & hiệu suất tổng hợp',compareText(p,b),tableCard('Actual vs Plan','Kế hoạch theo phạm vi đã chọn',table(['Chỉ số','Actual','Plan kỳ','% Plan','Chênh Plan','Mốc so sánh','Δ'],rows)))+section('Phân tích từng hoạt động','Tổng hợp nguồn GMV và các đòn bẩy',tableCard('5 kênh doanh thu','Plan kỳ '+periodText(p)+' · '+historicalLabel(p),channelTable(p,b)))+section('Báo cáo dữ liệu gốc theo hoạt động','Chi tiết chỉ tiêu triển khai từ tab A2',details.length?tableCard('Chỉ tiêu triển khai','Plan trong bảng gốc (T12 là cả tháng nếu chọn tháng)',table(['Nhóm','Chỉ số','Actual','Plan gốc','% Plan','Chênh'],detailRows,{limit:state.showAll?1000:65}), '<div class="toolbar"><input class="search" id="query" placeholder="Tìm chỉ số..." value="'+esc(state.query)+'"><button class="btn" id="allRows">'+(state.showAll?'Thu gọn':'Xem tất cả')+'</button></div>',detailRows.length+' dòng có dữ liệu'):noData('Chi tiết A2 có từ tháng 9 đến 12; tổng hợp phía trên vẫn theo nguồn được xác minh.'))+section('Working / Not working / Winning zone / Next action','Kết luận theo chênh lệch, không chỉ theo số tuyệt đối',opsInsights(p,b))}
 function inRange(date,p){let r=rangeFor(p);return date>=r.start&&date<=r.end}

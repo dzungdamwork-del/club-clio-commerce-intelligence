@@ -170,3 +170,13 @@ th:first-child .sort-head{justify-content:flex-start;text-align:left}
 .ov-brief-grid .ov-gain{color:#b5f0da}
 .ov-brief-grid .ov-loss{color:#ffb0be}
 .ov-brief-grid .ov-neutral{color:#e3e0f2}
+
+/* Signal only material changes; lower-amplitude movement remains readable and neutral. */
+.tag.quiet{background:transparent;color:inherit;padding:3px 7px;font-weight:500}
+.bridge-left>i.quiet,.bridge-right>i.quiet{background:#b0aec0}
+.ov-brief-grid .ov-brief-title{color:#fff}
+
+.ov-evidence{border-top:1px solid #ffffff1a;padding-top:10px;margin-top:11px!important}
+.ov-evidence b{color:#e3e0f2}
+.ov-traffic-products{padding-top:14px;border-top:1px solid var(--line)}
+.ov-traffic-products p{margin:8px 0}
