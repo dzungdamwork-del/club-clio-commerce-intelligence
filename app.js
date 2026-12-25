@@ -509,8 +509,9 @@ function overviewNext(p){
 }
 function bridge(p,b){let av=p.actual,bv=b?.actual;if(!bv)return noData('Thiếu kỳ so sánh để phân rã NMV.');let baseVisits=compValue('visits',p,b),baseNmv=compValue('nmv',p,b),e0=div(bv.effective,bv.orders),e1=div(av.effective,av.orders);let vars=[baseVisits,bv.cr,bv.aov,e0,av.visits,av.cr,av.aov,e1];if(!vars.every(is))return noData('Thiếu traffic, CR, AOV hoặc số đơn hiệu quả để phân rã tăng trưởng.');let product=(v,c,a,e)=>v*c*a*e;let start=product(baseVisits,bv.cr,bv.aov,e0),v=product(av.visits,bv.cr,bv.aov,e0),c=product(av.visits,av.cr,bv.aov,e0),a=product(av.visits,av.cr,av.aov,e0),e=product(av.visits,av.cr,av.aov,e1);let effects=[['Traffic',v-start],['Tỷ lệ chuyển đổi',c-v],['AOV',a-c],['Tỷ lệ đơn hiệu quả',e-a]];let residual=gap(gap(av.nmv,baseNmv),e-start);if(is(residual)&&Math.abs(residual)>1000)effects.push(['Chênh định nghĩa nguồn',residual]);let mx=safe(Math.max(...effects.map(x=>Math.abs(x[1]))));return card('Cầu nối tăng trưởng NMV','NMV ước tính = Traffic × CR × tỷ lệ đơn hiệu quả × AOV; thay từng yếu tố lần lượt.', '<div class="bridge">'+effects.map(([name,value])=>'<div class="bridge-row"><b>'+esc(name)+'</b><div class="bridge-track"><div class="bridge-left">'+(value<0?'<i class="'+(materialImpact(value,baseNmv)?'':'quiet')+'" style="width:'+100*Math.abs(value)/mx+'%"></i>':'')+'</div><div class="bridge-right">'+(value>=0?'<i class="'+(materialImpact(value,baseNmv)?'':'quiet')+'" style="width:'+100*Math.abs(value)/mx+'%"></i>':'')+'</div></div><strong class="'+(materialImpact(value,baseNmv)?cls(value):'')+'">'+sign(value,compact)+'</strong></div>').join('')+'</div><div class="divider"></div><p class="small">Mốc NMV so sánh '+compact(baseNmv)+' → Actual '+compact(av.nmv)+' · Tổng chênh '+sign(gap(av.nmv,baseNmv),compact)+'. Phân rã tuần tự, thứ tự Traffic → CR → AOV → hiệu quả đơn; đây là phép quy đổi kế toán, không phải bằng chứng nhân quả.</p>');}
 function liveRefreshInsight(p){
-  if(D.update24?.syncVersion!==19||!['m12','w12-4'].includes(p.id))return '';
-  const paragraphs=(D.update24.syncInsights.d[0]||'').split(/\n\n+/).filter(Boolean);
+  if(D.update24?.syncVersion!==20||!['m12','w12-4'].includes(p.id))return '';
+  const monthly=p.id==='m12';
+  const paragraphs=(D.update24.syncInsights[monthly?'f':'d'][0]||'').split(/\n\n+/).filter(Boolean);
   if(paragraphs.length!==6)return '';
   const body=v=>esc(v).replace(/^[- ]+/,'');
   function block(i){
@@ -519,7 +520,7 @@ function liveRefreshInsight(p){
     const content=lines.map(x=>'<p style="margin:0 0 9px;line-height:1.6">'+body(x)+'</p>').join('');
     return card(title,'',content);
   }
-  return section('Tổng quan W4 (18–24/12)','Plan W4 · So W3 (11–17/12) · Cùng kỳ 18–24/11',
+  return section(monthly?'Runrate 24/12 so với cùng kỳ':'Tổng quan W4 (18–24/12)',monthly?'Actual 01–24/12 · Plan MTD và Plan tháng · Cùng kỳ 01–24/11':'Plan W4 · So W3 (11–17/12) · Cùng kỳ 18–24/11',
     '<div class="grid g2">'+block(0)+block(1)+'</div>'+
     '<div class="grid g2" style="margin-top:12px">'+block(2)+block(3)+'</div>'+
     '<div style="margin-top:12px">'+block(4)+'</div><p class="small ov-note">'+esc(paragraphs[5])+'</p>');
